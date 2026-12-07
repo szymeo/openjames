@@ -224,7 +224,6 @@ p.embed-link { margin: 22px 0 6px; }
 .intro-photo { display: block; margin: 0 auto; width: 88px; height: 88px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px var(--line), 0 0 0 6px var(--raise-2), 0 0 0 7px var(--line), 0 18px 36px -14px rgb(0 0 0 / .6); }
 .intro-who { margin: 24px 0 0; font: 12px var(--mono); color: var(--muted); }
 .intro-who b { font-weight: 500; color: var(--text); }
-.intro h2 { margin: 10px 0 0; font-size: clamp(24px, 7.6vw, 34px); line-height: 1.05; letter-spacing: -.045em; }
 .intro-text { margin: 16px 0 0; font-size: 15.5px; line-height: 1.55; color: var(--muted); text-wrap: balance; }
 .intro form { margin: 26px 0 0; }
 .intro-go { padding: 13px 24px; border: 0; border-radius: 999px; background: var(--paper); color: var(--ink); font-size: 15.5px; font-weight: 700; letter-spacing: -.01em; box-shadow: 0 10px 30px -10px rgb(0 0 0 / .5); transition: transform .15s var(--ease-out), box-shadow .15s; }
@@ -236,7 +235,6 @@ p.embed-link { margin: 22px 0 6px; }
 @media (prefers-reduced-motion: no-preference) {
   .intro[open] > * { animation: rise .5s var(--ease-out) var(--delay, .04s) backwards; }
   .intro-who { --delay: .08s; }
-  .intro h2 { --delay: .12s; }
   .intro-text { --delay: .16s; }
   .intro form { --delay: .22s; }
   .intro-fine { --delay: .26s; }

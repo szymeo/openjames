@@ -206,10 +206,9 @@ async function loadRatings() {
 
 /* ---------- first visit ---------- */
 
-// The intro is a dialog over today's post. Any way of closing it counts as seen.
+// The intro is a dialog over today's post. It opens only on a click of "What is this?".
 // The dialog takes the focus, not its button, so no focus ring shows before a key press.
 const openIntro = () => { $('#intro').showModal(); $('#intro').focus(); };
-$('#intro').addEventListener('close', () => store.set('intro', 'seen'));
 
 /* ---------- new tab dialog ---------- */
 
@@ -308,7 +307,6 @@ addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
 
 track('opened', { mode: MODE });
 if (FRAMED) document.body.dataset.framed = '';
-else if (!store.get('intro')) openIntro();
 $('#newtab-open span').textContent = 'Add to ' + BROWSER;
 
 const getJson = (url) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${url} answered ${r.status}`))));
@@ -318,7 +316,6 @@ const days = await getJson('days.json').catch((err) => {
   throw err;
 });
 pool = days.pool;
-$('#intro-go').textContent = hashDay() === null ? "Show today's post" : 'Continue';
 render();
 loadRatings();
 // Keeps the site on this device, so the next new tab paints with no network. See src/sw.js.
