@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { getPlatformProxy } from 'wrangler';
 import worker from '../src/worker.js';
-import { enrich, dailyPool, dailyPost, dayNumber, KINDS, TOPICS } from '../public/lib.js';
+import { enrich, dailyPool, dailyPost, dayNumber, KINDS, TOPICS, LOGDASH_SITE } from '../public/lib.js';
 
 const posts = JSON.parse(await readFile('data/posts.json', 'utf8'));
 const labels = JSON.parse(await readFile('data/labels.json', 'utf8'));
@@ -38,7 +38,8 @@ test('the service worker keeps every file the page loads, and only those', async
   const sums = JSON.parse(sw.match(/^const FILES = (.*);$/m)[1]), files = Object.keys(sums);
   assert.equal(sums['/app.css'], createHash('sha256').update(await readFile('public/app.css')).digest('hex'));
   const html = await readFile('public/index.html', 'utf8'), css = await readFile('public/app.css', 'utf8');
-  const used = [...html.matchAll(/(?:href|src)="([\w./-]+\.(?:js|css|json|png|jpg|woff2))"/g), ...css.matchAll(/url\(([\w./-]+)\)/g)].map((m) => '/' + m[1]);
+  // Site files use relative paths. /_ld/script.js is the analytics route, not a file.
+  const used = [...html.matchAll(/(?:href|src)="(\w[\w./-]*\.(?:js|css|json|png|jpg|woff2))"/g), ...css.matchAll(/url\(([\w./-]+)\)/g)].map((m) => '/' + m[1]);
   for (const f of ['/', '/app.js', '/days.json', ...used]) assert.ok(files.includes(f), f);
   for (const f of ['/sw.js', '/_headers', '/openjames-newtab.zip', '/index.html']) assert.ok(!files.includes(f), f);
   assert.match(sw, /^const VERSION = "[0-9a-f]{12}";$/m);
@@ -73,4 +74,24 @@ test('ratings API stores, counts and removes reactions', async (t) => {
   assert.deepEqual(all.data.counts[post], { lol: 1, dry: 1 });
   assert.equal(all.data.raters[post], 1);
   assert.deepEqual(all.data.mine[post].sort(), ['dry', 'lol']);
+});
+
+test('analytics routes forward only this site to Logdash', async (t) => {
+  const html = await readFile('public/index.html', 'utf8');
+  assert.match(html, new RegExp(`src="/_ld/script.js" data-site="${LOGDASH_SITE}" data-endpoint="/_ld/events"`));
+  const sent = [], realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => { sent.push({ url, init }); return new Response(null, { status: 202 }); };
+  t.after(() => { globalThis.fetch = realFetch; });
+  const post = (body, env = {}) => worker.fetch(new Request('https://openjames.simeo.dev/_ld/events', {
+    method: 'POST', body: JSON.stringify(body),
+    headers: { 'content-type': 'application/json', origin: 'https://openjames.simeo.dev', 'user-agent': 'test', 'cf-connecting-ip': '203.0.113.7', cookie: 'a=b' },
+  }), env);
+
+  assert.equal((await post({ siteId: '0'.repeat(24), events: [] })).status, 400);
+  assert.equal((await post({ siteId: LOGDASH_SITE, events: ['x'.repeat(40000)] })).status, 400);
+  assert.equal((await post({ siteId: LOGDASH_SITE, events: [] }, { ANALYTICS: 'off' })).status, 204, 'npm run dev sends nothing');
+  assert.equal(sent.length, 0);
+  assert.equal((await post({ siteId: LOGDASH_SITE, events: [] })).status, 202);
+  assert.equal(sent[0].url, 'https://api.logdash.io/web_events');
+  assert.deepEqual(sent[0].init.headers, { 'content-type': 'application/json', 'x-logdash-client-ip': '203.0.113.7', origin: 'https://openjames.simeo.dev', 'user-agent': 'test' });
 });

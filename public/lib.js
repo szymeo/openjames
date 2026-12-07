@@ -1,5 +1,8 @@
 // Pure logic shared by the page, the Worker and the tests. No DOM here.
 
+// The Logdash analytics site. Public: it is the data-site in index.html too.
+export const LOGDASH_SITE = '6b16d057375c209aab7ec1aa';
+
 // Each reaction is a category and a weight. The weights are for a later crowd ranking.
 export const REACTIONS = [
   { id: 'banger', emoji: '🔥', label: 'banger', weight: 3 },

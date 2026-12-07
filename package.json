@@ -4,7 +4,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "wrangler d1 migrations apply DB --local && wrangler dev --port ${MALINI_PORT_WEB:-8787}",
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev --port ${MALINI_PORT_WEB:-8787} --var ANALYTICS:off",
     "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
     "test": "node scripts/build-days.js && node scripts/build-sw.js && node --test"
   },

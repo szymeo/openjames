@@ -169,6 +169,7 @@ body[data-framed] .foot { display: none; }
 .foot a { text-underline-offset: 3px; text-decoration-color: var(--line); }
 .linkish { background: none; border: 0; padding: 0; color: var(--text); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; font-size: inherit; }
 .linkish:hover, .foot a:hover { text-decoration-color: var(--muted); }
+.foot a svg { margin-left: 3px; vertical-align: 0; color: var(--muted); }
 
 /* ---------- new tab and embed dialogs ---------- */
 .dialog {

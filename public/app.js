@@ -6,7 +6,11 @@ const fmtDate = (d, opts) => d.toLocaleDateString('en-GB', { timeZone: 'UTC', ..
 const shortDate = (d) => fmtDate(d, { day: 'numeric', month: 'short', year: 'numeric' });
 const query = new URLSearchParams(location.search);
 // ?newtab is the browser extension, ?embed sits on someone else's page. Both show only the sheet.
-const FRAMED = query.has('embed') || query.has('newtab');
+const MODE = query.has('embed') ? 'embed' : query.has('newtab') ? 'newtab' : 'site';
+const FRAMED = MODE !== 'site';
+// Logdash loads async (see index.html). A call before it is ready waits for its load.
+const track = (name, props) => window.logdash ? window.logdash.track(name, props)
+  : $('#ld')?.addEventListener('load', () => window.logdash?.track(name, props), { once: true });
 // The new-tab button names the browser in use, the way extension stores do.
 const ua = navigator.userAgent;
 const BROWSER = /Firefox\/|FxiOS/.test(ua) ? 'Firefox' : /Edg/.test(ua) ? 'Edge' : /Safari\//.test(ua) && !/Chrom|CriOS/.test(ua) ? 'Safari' : 'Chrome';
@@ -169,7 +173,7 @@ function toggle(postId, rx) {
   ratings.mine[postId] = [...mine];
   rateError = '';
   paintRate(postId);
-  if (on) { const b = $(`#rate [data-rx="${rx}"]`); b?.classList.remove('pop'); void b?.offsetWidth; b?.classList.add('pop'); }
+  if (on) { const b = $(`#rate [data-rx="${rx}"]`); b?.classList.remove('pop'); void b?.offsetWidth; b?.classList.add('pop'); track('reacted', { reaction: rx, mode: MODE }); }
 
   writes = writes.then(async () => {
     try {
@@ -266,7 +270,9 @@ document.addEventListener('click', (e) => {
   if (t.matches('.rx')) return toggle($('#rate').dataset.post, t.dataset.rx);
   if (t.matches('.daybtn')) { e.preventDefault(); if (t.getAttribute('aria-disabled') !== 'true') go(t.getAttribute('href'), t.dataset.dir); return; }
   if (t.dataset.browser) return pickBrowser(t.dataset.browser);
+  if (t.hasAttribute('download')) return track('extension_downloaded');
   if (t.matches('.copy')) {
+    track('copied', { what: t.dataset.copy });
     navigator.clipboard.writeText(COPY[t.dataset.copy]?.() ?? t.dataset.copy).then(() => {
       clearTimeout(t.copied);
       t.textContent = 'Copied'; t.dataset.copied = '';
@@ -300,6 +306,7 @@ addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
 
 /* ---------- start ---------- */
 
+track('opened', { mode: MODE });
 if (FRAMED) document.body.dataset.framed = '';
 else if (!store.get('intro')) openIntro();
 $('#newtab-open span').textContent = 'Add to ' + BROWSER;

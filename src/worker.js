@@ -1,5 +1,5 @@
-// Serves the ratings API. Every other path is a static file from ./public.
-import { REACTIONS } from '../public/lib.js';
+// Serves the ratings API and the Logdash analytics routes. Every other path is a static file from ./public.
+import { REACTIONS, LOGDASH_SITE } from '../public/lib.js';
 
 const REACTION_IDS = new Set(REACTIONS.map((r) => r.id));
 const CLIENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -8,6 +8,11 @@ let knownPosts; // Promise<Set<string>>, loaded once per isolate
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/_ld/script.js') return logdashScript();
+    if (url.pathname === '/_ld/events' && request.method === 'POST') {
+      // Logdash takes any origin, so `npm run dev` sets ANALYTICS=off to keep local visits out of the numbers.
+      return env.ANALYTICS === 'off' ? new Response(null, { status: 204 }) : logdashEvents(request);
+    }
     if (url.pathname !== '/api/ratings') return new Response('Not found', { status: 404 });
     if (request.method === 'GET') return json(await readAll(env.DB, url.searchParams.get('client')));
     if (request.method === 'POST') return write(request, env, url);
@@ -64,6 +69,26 @@ function shape(counts, raters, mine) {
   for (const { post, n } of raters) out.raters[post] = n;
   for (const { post, reaction } of mine) (out.mine[post] ??= []).push(reaction);
   return out;
+}
+
+// Logdash's tracker and its events go through this domain, so ad blockers do not drop visits.
+// The targets are fixed and only this site's events pass, so the routes are no open proxy.
+// https://logdash.io/docs/web-analytics/proxy
+async function logdashScript() {
+  const res = await fetch('https://logdash.io/sdk/web.js', { cf: { cacheEverything: true, cacheTtl: 3600 } });
+  if (!res.ok) return new Response(null, { status: 502 });
+  return new Response(res.body, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+}
+
+async function logdashEvents(request) {
+  const body = await request.text();
+  let site;
+  try { site = JSON.parse(body).siteId; } catch { /* not JSON */ }
+  if (body.length > 32768 || site !== LOGDASH_SITE) return json({ error: 'Send up to 32 KB of JSON events for this site.' }, 400);
+  const headers = { 'content-type': 'application/json', 'x-logdash-client-ip': request.headers.get('cf-connecting-ip') || '' };
+  for (const h of ['origin', 'user-agent']) if (request.headers.has(h)) headers[h] = request.headers.get(h);
+  const res = await fetch('https://api.logdash.io/web_events', { method: 'POST', headers, body });
+  return new Response(res.body, { status: res.status, headers: { 'content-type': res.headers.get('content-type') || 'text/plain', 'cache-control': 'no-store' } });
 }
 
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });

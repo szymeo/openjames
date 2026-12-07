@@ -7,7 +7,7 @@
 <p align="center">
   <b>One James Hawkins post a day, on every new tab.</b><br>
   The best posts of PostHog's cofounder, one per day, the same for everyone.<br>
-  Open source. No account, no ads, no analytics scripts.
+  Open source. No account, no ads, no cookies.
 </p>
 
 <p align="center">
@@ -173,6 +173,20 @@ Each reaction has a weight for a later ranking of the archive: banger +3, timele
 A browser gets a random ID on its first visit, and the API keeps one row per post, browser and reaction.
 Only posts in `days.json` take reactions, and one network can send 60 per minute.
 
+## Analytics
+
+[Logdash](https://logdash.io) counts visits without cookies, and stores no IP addresses.
+The Worker serves its tracker at `/_ld/script.js` and forwards its events from `/_ld/events`, so ad blockers do not drop visits.
+It forwards only events for this site. `npm run dev` sets `ANALYTICS=off`, so local visits send nothing.
+The tracker loads async, so a new tab never waits for it.
+
+| Event | When |
+| --- | --- |
+| `opened` | Each page load, with `mode`: `site`, `newtab` or `embed` |
+| `reacted` | A reaction is picked, with `reaction` and `mode` |
+| `extension_downloaded` | The extension download starts |
+| `copied` | A Copy button is pressed, with `what` it copied |
+
 ## Layout
 
 | Path | What |
@@ -180,12 +194,12 @@ Only posts in `days.json` take reactions, and one network can send 60 per minute
 | `public/` | The site: `index.html`, `app.js`, `app.css` and fonts. `_headers` lets browsers keep fonts and the photo. |
 | `public/lib.js` | Daily pick, "above his usual" math and the reaction list. Shared by the page, the Worker and the tests. |
 | `src/sw.js` | The service worker. The build adds its file list, a SHA-256 per file and a version. |
-| `src/worker.js` | `GET` and `POST /api/ratings`. Every other path is a static file. |
+| `src/worker.js` | `GET` and `POST /api/ratings`, and the two Logdash routes. Every other path is a static file. |
 | `scripts/` | Build steps: `pack-extension.sh`, `build-days.js` and `build-sw.js`, in that order. |
 | `data/` | The archive and its labels. Not served. |
 | `migrations/` | D1 schema for ratings. |
 | `extension/` | Manifest V3 new-tab extension. It frames `/?newtab`. |
-| `test/` | `node --test` checks for labels, the daily pick, `days.json`, the service worker's file list and the ratings API. `npm test` builds `days.json` and `sw.js` first. |
+| `test/` | `node --test` checks for labels, the daily pick, `days.json`, the service worker's file list, the ratings API and the Logdash routes. `npm test` builds `days.json` and `sw.js` first. |
 
 ## Data
 
