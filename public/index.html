@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>openjames - one James Hawkins post a day</title>
+<meta name="description" content="One post by James Hawkins, cofounder of PostHog, every day. Rate it with a reaction.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#e7e5df" media="(prefers-color-scheme: light)">
+<meta property="og:title" content="openjames">
+<meta property="og:description" content="One James Hawkins post a day. Rate it.">
+<meta property="og:image" content="/james.jpg">
+<link rel="icon" href="favicon.png">
+<link rel="preload" href="fonts/schibsted.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+  // Fetch the posts and the second module with app.js, not after it. Only on a load without the
+  // service worker: with it, every file is local, and Chrome discards preloads the worker answers.
+  if (!navigator.serviceWorker?.controller) document.head.insertAdjacentHTML('beforeend', '<link rel="modulepreload" href="lib.js"><link rel="preload" href="days.json" as="fetch" crossorigin>');
+</script>
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+
+<main id="view" class="view" tabindex="-1">
+  <p class="loading">Loading posts…</p>
+</main>
+
+<footer class="foot">
+  <div class="actions">
+    <button class="action" id="embed-open" type="button">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Embed</span>
+    </button>
+    <button class="action" id="newtab-open" type="button">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 4.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2zM2.5 6h11M8 8.5v3M6.5 10h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      <span>Add to Chrome</span>
+    </button>
+  </div>
+  <p>A fan project. Not affiliated with James Hawkins or PostHog. <button class="linkish" id="intro-again" type="button">What is this?</button></p>
+</footer>
+
+<dialog class="dialog intro" id="intro" aria-labelledby="intro-title" aria-describedby="intro-text" tabindex="-1">
+  <img class="intro-photo" src="james.jpg" alt="" width="88" height="88">
+  <p class="intro-who"><b>James Hawkins</b>, co-founder of PostHog</p>
+  <p class="intro-text" id="intro-text">I created this website because I love James's shitposts, but Twitter is not a platform I usually go to, and it would be a shame if his genius was wasted.</p>
+  <form method="dialog"><button class="intro-go" id="intro-go">Show today's post</button></form>
+  <p class="intro-fine">A fan project. Not affiliated with James or PostHog.</p>
+</dialog>
+
+<dialog class="dialog" id="newtab" aria-labelledby="newtab-title">
+  <form method="dialog"><button class="close" aria-label="Close">
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+  </button></form>
+  <h2 id="newtab-title">Start every tab with James</h2>
+  <p class="dialog-lead">Today's post shows up each time you open a new tab.</p>
+  <div class="browsers" role="tablist" aria-label="Browser">
+    <button role="tab" type="button" id="tab-chromium" aria-controls="pane-chromium" data-browser="chromium">Chrome, Edge, Arc</button>
+    <button role="tab" type="button" id="tab-safari" aria-controls="pane-safari" data-browser="safari">Safari</button>
+    <button role="tab" type="button" id="tab-firefox" aria-controls="pane-firefox" data-browser="firefox">Firefox</button>
+  </div>
+  <div class="pane" role="tabpanel" id="pane-chromium" aria-labelledby="tab-chromium">
+    <ol class="steps">
+      <li><a class="button" href="openjames-newtab.zip" download>Download the extension</a> and unzip it.</li>
+      <li>Open <code>chrome://extensions</code> <button class="copy" type="button" data-copy="chrome://extensions">Copy</button><br><span class="aside">In Edge, open <code>edge://extensions</code>. In Brave, <code>brave://extensions</code>.</span></li>
+      <li>Turn on <b>Developer mode</b>, click <b>Load unpacked</b> and pick the unzipped folder.</li>
+      <li>Open a new tab. Pick <b>Keep it</b> if the browser asks.</li>
+    </ol>
+  </div>
+  <div class="pane" role="tabpanel" id="pane-safari" aria-labelledby="tab-safari" hidden>
+    <ol class="steps">
+      <li>Open <b>Safari → Settings → General</b>.</li>
+      <li>Set <b>New tabs open with</b> to <b>Homepage</b>.</li>
+      <li>Set <b>Homepage</b> to this address. <button class="copy" type="button" data-copy="newtab">Copy</button><span class="url" data-newtab-url></span></li>
+    </ol>
+  </div>
+  <div class="pane" role="tabpanel" id="pane-firefox" aria-labelledby="tab-firefox" hidden>
+    <p class="aside">Firefox lets only add-ons from its store change new tabs. Make openjames your home page instead.</p>
+    <ol class="steps">
+      <li>Open <b>Settings → Home</b>.</li>
+      <li>Set <b>Homepage and new windows</b> to <b>Custom URLs</b>.</li>
+      <li>Paste this address. <button class="copy" type="button" data-copy="newtab">Copy</button><span class="url" data-newtab-url></span></li>
+    </ol>
+  </div>
+</dialog>
+
+<dialog class="dialog" id="embed" aria-labelledby="embed-title">
+  <form method="dialog"><button class="close" aria-label="Close">
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+  </button></form>
+  <h2 id="embed-title">Embed today's post</h2>
+  <p class="dialog-lead">The embed shows the post of the day with its reactions. It changes by itself every day.</p>
+  <ol class="steps">
+    <li>Copy this code. <button class="copy" type="button" data-copy="embed">Copy</button><code class="snippet" data-embed-code></code></li>
+    <li>Paste it into the HTML of your page.</li>
+  </ol>
+  <p class="aside embed-link">In Notion, Framer and similar tools, add an embed block and paste this link.</p>
+  <p class="linkrow"><span class="url" data-embed-url></span><button class="copy" type="button" data-copy="embed-url">Copy</button></p>
+</dialog>
+</body>
+</html>

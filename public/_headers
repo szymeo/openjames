@@ -1,0 +1,7 @@
+# Fonts and the photo never change in place, so browsers keep them and skip the check on every new tab.
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+/james.jpg
+  Cache-Control: public, max-age=604800
+/favicon.png
+  Cache-Control: public, max-age=604800

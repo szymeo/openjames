@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "openjames",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  // The workers.dev address stays on, so old links and installed extensions keep working.
+  "workers_dev": true,
+  "routes": [{ "pattern": "openjames.simeo.dev", "custom_domain": true }],
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "d1_databases": [{ "binding": "DB", "database_name": "openjames", "database_id": "bde9525d-a043-433b-aaef-1cec257f3ad6", "migrations_dir": "migrations" }],
+  // 60 rating writes per minute per IP.
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "4061", "simple": { "limit": 60, "period": 60 } }],
+  // Zips ./extension into ./public for download, writes public/days.json from ./data,
+  // then public/sw.js with a version from every file it keeps.
+  "build": { "command": "sh scripts/pack-extension.sh && node scripts/build-days.js && node scripts/build-sw.js" },
+  "observability": { "enabled": true }
+}

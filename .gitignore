@@ -1,0 +1,5 @@
+node_modules/
+.wrangler/
+public/openjames-newtab.zip
+public/days.json
+public/sw.js
